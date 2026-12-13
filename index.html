@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Фінансова грамотність — Порівняння платежів в інтернет-банкінгу та сервісах інтернет-платежів</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Шрифти Inter та Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Іконки Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Конфетті для високої оцінки -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0fdfa 0%, #f8fafc 48%, #eef2ff 100%);
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        input, textarea {
+            -webkit-user-select: text;
+            -moz-user-select: text;
+            -ms-user-select: text;
+            user-select: text;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-16px) scale(1.04); }
+        }
+        .animate-float-slow {
+            animation: floatSlow 9s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <!-- Світлі декоративні плями у теплих і свіжих тонах -->
+    <div class="fixed -top-24 -left-24 w-96 h-96 bg-teal-200/35 rounded-full filter blur-3xl pointer-events-none animate-float-slow"></div>
+    <div class="fixed top-1/3 -right-24 w-96 h-96 bg-amber-200/35 rounded-full filter blur-3xl pointer-events-none animate-float-slow"></div>
+    <div class="fixed -bottom-24 left-1/3 w-96 h-96 bg-indigo-200/30 rounded-full filter blur-3xl pointer-events-none"></div>
+
+    <!-- Модальне вікно сповіщень (замість alert) -->
+    <div id="customModal" class="fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100">
+            <div class="flex items-center gap-3.5 mb-4">
+                <div id="modalIconBg" class="w-12 h-12 rounded-2xl flex items-center justify-center bg-amber-100 text-amber-600 shrink-0">
+                    <i id="modalIcon" class="ph-fill ph-warning-circle text-3xl"></i>
+                </div>
+                <h3 id="modalTitle" class="text-xl font-extrabold text-slate-900">Зверніть увагу</h3>
+            </div>
+            <p id="modalMessage" class="text-slate-600 text-sm leading-relaxed mb-6"></p>
+            <div class="flex justify-end">
+                <button onclick="closeModal()" class="px-6 py-2.5 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-sm font-bold rounded-xl shadow-md transition-all">
+                    Продовжити роботу
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Верхня панель під час виконання роботи -->
+    <header id="topBar" class="hidden bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-sm">
+                    <i class="ph-fill ph-coins text-xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">Фінансова грамотність</span>
+                        <span class="px-2 py-0.5 bg-amber-100 text-amber-800 text-[11px] font-extrabold rounded-md">Єдиний варіант • 12 балів</span>
+                    </div>
+                    <p id="studentHeaderInfo" class="text-xs text-slate-600 font-semibold">Студент: —</p>
+                </div>
+            </div>
+
+            <!-- Індикатор прогресу -->
+            <div class="hidden md:flex flex-col w-44">
+                <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+                    <span>Заповненість</span>
+                    <span id="progressText">0%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-teal-500 via-emerald-500 to-amber-400 w-0 transition-all duration-300"></div>
+                </div>
+            </div>
+
+            <!-- Лічильник переходів між вкладками та таймер -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-1.5 bg-amber-50 text-amber-900 px-3 py-1.5 rounded-xl border border-amber-200/80 text-xs font-bold" title="Кількість переходів на інші вкладки або згортань вікна">
+                    <i class="ph-fill ph-eye text-base text-amber-600"></i>
+                    <span>Змін вкладки: <span id="tabSwitchesCount">0</span></span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-teal-50 text-teal-900 px-3 py-1.5 rounded-xl border border-teal-200/80 text-xs font-bold">
+                    <i class="ph-fill ph-clock text-base text-teal-600"></i>
+                    <span id="timerText">40:00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНИЙ КОНТЕЙНЕР -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6 relative z-10">
+
+        <!-- 1. СТАРТОВИЙ ЕКРАН РЕЄСТРАЦІЇ -->
+        <section id="registrationScreen" class="max-w-xl w-full bg-white/95 backdrop-blur-md rounded-[2rem] shadow-xl border border-teal-100/80 p-6 sm:p-10">
+            <div class="text-center mb-7">
+                <div class="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold uppercase tracking-wide mb-3">
+                    <i class="ph-fill ph-graduation-cap text-teal-600 text-base"></i>
+                    <span>Предмет: Фінансова грамотність • 3 курс</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
+                    Порівняння платежів в інтернет-банкінгу та сервісах інтернет-платежів
+                </h1>
+                <p class="text-sm text-slate-600 mt-2.5">
+                    Практична робота (єдиний варіант для всіх студентів). Виконайте завдання, отримайте оцінку до <strong>12 балів</strong> та зробіть скриншот результату.
+                </p>
+            </div>
+
+            <!-- Коротке нагадування про умови роботи -->
+            <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl p-4 mb-6 text-xs text-amber-950 space-y-1.5">
+                <div class="font-extrabold flex items-center gap-2 text-amber-900">
+                    <i class="ph-fill ph-shield-check text-lg text-amber-600"></i>
+                    <span>Самостійне виконання практичної роботи:</span>
+                </div>
+                <p class="leading-relaxed text-amber-900/90">
+                    Копіювання, вирізання та вставка тексту (Ctrl+C, Ctrl+X, Ctrl+V, правій клік) заблоковані. Усі переходи на інші вкладки чи згортання вікна фіксуються в підсумковій картці для скриншоту.
+                </p>
+            </div>
+
+            <form id="startForm" class="space-y-4">
+                <div>
+                    <label for="studentFullName" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Прізвище та ім'я студента *
+                    </label>
+                    <div class="relative">
+                        <i class="ph ph-user-circle absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl"></i>
+                        <input type="text" id="studentFullName" required placeholder="Наприклад: Олена Коваленко"
+                            class="w-full pl-11 pr-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none transition-all text-sm font-medium">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="studentGroupName" class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Навчальна група *
+                    </label>
+                    <div class="relative">
+                        <i class="ph ph-users absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl"></i>
+                        <input type="text" id="studentGroupName" required placeholder="Наприклад: ФІН-31"
+                            class="w-full pl-11 pr-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none transition-all text-sm font-medium">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full mt-2 py-4 px-6 bg-gradient-to-r from-teal-600 via-emerald-600 to-teal-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold rounded-2xl shadow-lg shadow-teal-600/25 hover:shadow-xl transition-all flex items-center justify-center gap-2 text-base">
+                    <span>Розпочати практичну роботу</span>
+                    <i class="ph-bold ph-arrow-right text-lg"></i>
+                </button>
+            </form>
+        </section>
+
+        <!-- 2. РОБОЧИЙ ПРОСТІР: ТЕОРІЯ ТА ПРАКТИЧНІ ЗАВДАННЯ -->
+        <section id="workspaceScreen" class="hidden max-w-5xl w-full space-y-6">
+
+            <!-- Заголовок предмету та теми -->
+            <div class="bg-white/95 rounded-3xl p-5 sm:p-6 shadow-sm border border-teal-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-extrabold uppercase tracking-wider">
+                        Фінансова грамотність • 3 курс
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">
+                        Порівняння платежів в інтернет-банкінгу та сервісах інтернет-платежів
+                    </h2>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs text-amber-950 shrink-0">
+                    <div class="font-extrabold">Максимальна оцінка: 12 балів</div>
+                    <div class="text-amber-800 mt-0.5">Тести (4) • Задачі (4) • Сценарії та висновок (4)</div>
+                </div>
+            </div>
+
+            <!-- Перемикач розділів: Теорія і Практика -->
+            <div class="bg-white/90 p-2 rounded-2xl shadow-sm border border-slate-200/80 grid grid-cols-2 gap-2">
+                <button onclick="switchSection('theory')" id="btnTheory" class="py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm">
+                    <i class="ph-fill ph-book-open-text text-lg"></i>
+                    <span>1. Теоретична частина</span>
+                </button>
+                <button onclick="switchSection('practice')" id="btnPractice" class="py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all text-slate-600 hover:bg-slate-100">
+                    <i class="ph-fill ph-pencil-ruler text-lg"></i>
+                    <span>2. Практичні завдання (12 балів)</span>
+                </button>
+            </div>
+
+            <!-- РОЗДІЛ 1: ТЕОРЕТИЧНА ЧАСТИНА ТА ПОРІВНЯЛЬНА ТАБЛИЦЯ -->
+            <div id="sectionTheory" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Інтернет-банкінг -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-sky-100">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center">
+                                <i class="ph-fill ph-bank text-2xl"></i>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-600">Прямі банківські операції</span>
+                                <h3 class="text-lg font-extrabold text-slate-900">Інтернет-банкінг</h3>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                            Онлайн-кабінет або мобільний додаток вашого банку для прямого керування рахунками та картками. Чудово підходить для <strong>прямих переказів за реквізитами IBAN</strong>, оплати рахунків за реквізитами, комунальних послуг та регулярних платежів.
+                        </p>
+                        <ul class="space-y-2 text-xs text-slate-700 bg-sky-50/70 p-4 rounded-2xl border border-sky-100">
+                            <li class="flex items-start gap-2">
+                                <i class="ph-fill ph-check-circle text-sky-600 text-base shrink-0 mt-0.5"></i>
+                                <span><strong>IBAN та реквізити:</strong> точна ідентифікація отримувача, рахунку та призначення платежу.</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="ph-fill ph-check-circle text-sky-600 text-base shrink-0 mt-0.5"></i>
+                                <span><strong>Фіксовані комісії або 0 грн:</strong> часто вигідніший при оплаті за IBAN або значних сумах, ніж відсоткові сервіси.</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="ph-fill ph-check-circle text-sky-600 text-base shrink-0 mt-0.5"></i>
+                                <span><strong>Ліміти та контроль:</strong> гнучке налаштування лімітів, історія операцій і квитанції.</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Сервіси інтернет-платежів -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-emerald-100">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                <i class="ph-fill ph-credit-card text-2xl"></i>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">Платіжні шлюзи та гаманці</span>
+                                <h3 class="text-lg font-extrabold text-slate-900">Сервіси інтернет-платежів</h3>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                            Спеціалізовані платіжні сервіси, шлюзи та цифрові гаманці (наприклад, <em>Apple Pay, Google Pay, LiqPay, WayForPay, Portmone</em>), які забезпечують миттєву <strong>оплату карткою</strong>, <strong>швидкий чекаут</strong> у магазинах та керування <strong>підписками</strong>.
+                        </p>
+                        <ul class="space-y-2 text-xs text-slate-700 bg-emerald-50/70 p-4 rounded-2xl border border-emerald-100">
+                            <li class="flex items-start gap-2">
+                                <i class="ph-fill ph-check-circle text-emerald-600 text-base shrink-0 mt-0.5"></i>
+                                <span><strong>Швидкий чекаут:</strong> оплата в кілька кліків через Apple Pay / Google Pay або збережену картку.</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="ph-fill ph-check-circle text-emerald-600 text-base shrink-0 mt-0.5"></i>
+                                <span><strong>Відсоткові комісії:</strong> часто стягується відсоток від суми або відсоток + фіксована сума.</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i class="ph-fill ph-check-circle text-emerald-600 text-base shrink-0 mt-0.5"></i>
+                                <span><strong>Онлайн-покупки і підписки:</strong> зручно для маркетплейсів, стрімінгу, сервісів і регулярних автосписань.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Порівняльна таблиця -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/90">
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="ph-fill ph-table text-teal-600 text-xl"></i>
+                        <span>Порівняльна таблиця: Інтернет-банкінг vs Сервіси інтернет-платежів</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100/90 text-slate-800 border-b border-slate-200">
+                                    <th class="py-3 px-4 font-extrabold rounded-tl-xl">Критерій порівняння</th>
+                                    <th class="py-3 px-4 font-extrabold text-sky-800">Інтернет-банкінг</th>
+                                    <th class="py-3 px-4 font-extrabold text-emerald-800 rounded-tr-xl">Сервіси інтернет-платежів</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                                <tr>
+                                    <td class="py-3 px-4 font-semibold">Основний спосіб оплати</td>
+                                    <td class="py-3 px-4">Прямі перекази, IBAN, реквізити рахунку</td>
+                                    <td class="py-3 px-4">Оплата карткою, Apple Pay / Google Pay, швидкий чекаут</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-4 font-semibold">Типові комісії</td>
+                                    <td class="py-3 px-4">Часто 0 грн або фіксована комісія за платіж</td>
+                                    <td class="py-3 px-4">Частіше відсоткові комісії або % + фіксована сума</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-4 font-semibold">Зручність і швидкість</td>
+                                    <td class="py-3 px-4">Ідеально для точних розрахунків за реквізитами та лімітів</td>
+                                    <td class="py-3 px-4">Максимально швидко для онлайн-покупок і підписок</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 px-4 font-semibold">Сфера застосування</td>
+                                    <td class="py-3 px-4">Рахунки, податки, комунальні, перекази між рахунками</td>
+                                    <td class="py-3 px-4">Інтернет-магазини, сервіси, квитки, регулярні підписки</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button onclick="switchSection('practice')" class="px-7 py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-sm font-extrabold rounded-2xl shadow-md transition-all flex items-center gap-2">
+                        <span>Перейти до практичних завдань (12 балів)</span>
+                        <i class="ph-bold ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- РОЗДІЛ 2: ПРАКТИЧНІ ЗАВДАННЯ (12 БАЛІВ) -->
+            <div id="sectionPractice" class="hidden space-y-6">
+
+                <!-- БЛОК 1: 4 ТЕСТОВІ ПИТАННЯ (4 бали) -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/90 space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-teal-600">Блок 1 • Тестові питання</span>
+                            <h3 class="text-lg font-extrabold text-slate-900">Перевірка ключових понять (4 питання × 1 бал)</h3>
+                        </div>
+                        <span class="px-3.5 py-1.5 bg-teal-50 text-teal-800 font-extrabold text-xs rounded-xl border border-teal-200">4 бали</span>
+                    </div>
+
+                    <!-- Питання 1 -->
+                    <div class="space-y-2">
+                        <p class="text-sm font-bold text-slate-800">1. Що є характерною особливістю платежу за реквізитами IBAN в інтернет-банкінгу? <span class="text-teal-600">(1 бал)</span></p>
+                        <div class="space-y-2 text-sm">
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t1" value="a" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Платіж здійснюється за міжнародним номером банківського рахунку IBAN із зазначенням реквізитів отримувача та призначення платежу.</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t1" value="b" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Оплата проходить виключно через кнопку швидкого чекауту на сайті магазину без реквізитів рахунку.</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t1" value="c" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Комісія в інтернет-банкінгу завжди становить рівно 10% від суми будь-якого переказу.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Питання 2 -->
+                    <div class="space-y-2">
+                        <p class="text-sm font-bold text-slate-800">2. У чому головна перевага сервісів інтернет-платежів та гаманців (Apple Pay, Google Pay, платіжні шлюзи)? <span class="text-teal-600">(1 бал)</span></p>
+                        <div class="space-y-2 text-sm">
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t2" value="a" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Вони скасовують необхідність мати кошти на рахунку під час оплати покупок.</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t2" value="b" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Забезпечують швидкий чекаут, зручну оплату карткою та легке керування онлайн-покупками й підписками.</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t2" value="c" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Дозволяють проводити платежі лише у паперовій формі у відділенні банку.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Питання 3 -->
+                    <div class="space-y-2">
+                        <p class="text-sm font-bold text-slate-800">3. Яка модель комісії є типовою для сервісів інтернет-платежів під час онлайн-переказів та оплат? <span class="text-teal-600">(1 бал)</span></p>
+                        <div class="space-y-2 text-sm">
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t3" value="a" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Відсоткова комісія від суми платежу або відсоток плюс фіксована сума.</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t3" value="b" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Компенсація у вигляді бонусних гривень за кожну транзакцію.</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t3" value="c" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Відсутність будь-яких тарифів на всіх платіжних шлюзах.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Питання 4 -->
+                    <div class="space-y-2">
+                        <p class="text-sm font-bold text-slate-800">4. Навіщо користувачу фінансових послуг встановлювати та перевіряти ліміти в інтернет-банкінгу? <span class="text-teal-600">(1 бал)</span></p>
+                        <div class="space-y-2 text-sm">
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t4" value="a" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Для контролю витрат і зменшення ризиків у разі несанкціонованого доступу або помилкового платежу.</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t4" value="b" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Щоб заблокувати можливість переглядати історію власних операцій.</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="t4" value="c" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-teal-600">
+                                <span>Ліміти існують лише для того, щоб збільшувати суму щомісячних підписок.</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- БЛОК 2: 2 РОЗРАХУНКОВІ ЗАДАЧІ (4 бали) -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/90 space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Блок 2 • Розрахункові задачі</span>
+                            <h3 class="text-lg font-extrabold text-slate-900">Порівняння вартості платежу (2 задачі × 2 бали)</h3>
+                        </div>
+                        <span class="px-3.5 py-1.5 bg-emerald-50 text-emerald-800 font-extrabold text-xs rounded-xl border border-emerald-200">4 бали</span>
+                    </div>
+
+                    <!-- Розрахункова задача 1 -->
+                    <div class="p-5 rounded-2xl bg-sky-50/50 border border-sky-100 space-y-4">
+                        <div class="font-extrabold text-slate-900 text-sm">Задача 1. Оплата рахунку на 6 000 грн <span class="text-emerald-600">(2 бали)</span></div>
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            Студент оплачує рахунок на суму <strong>6 000 грн</strong>. В <strong>інтернет-банкінгу</strong> за платіж за реквізитами стягується фіксована комісія <strong>5 грн</strong>. У <strong>сервісі інтернет-платежів</strong> комісія становить <strong>1,5% від суми + 5 грн</strong>. Обчисліть комісію в сервісі інтернет-платежів та вкажіть, який спосіб вигідніший (<strong>1</strong> — інтернет-банкінг, <strong>2</strong> — сервіс інтернет-платежів).
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Комісія в сервісі інтернет-платежів (грн):</label>
+                                <input type="number" step="0.01" id="z1_fee" oninput="updateProgress()" placeholder="Введіть число, напр.: 95"
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Вигідніший спосіб (1 — інтернет-банкінг, 2 — сервіс):</label>
+                                <input type="number" id="z1_best" oninput="updateProgress()" placeholder="Введіть 1 або 2"
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Розрахункова задача 2 -->
+                    <div class="p-5 rounded-2xl bg-emerald-50/50 border border-emerald-100 space-y-4">
+                        <div class="font-extrabold text-slate-900 text-sm">Задача 2. Переказ 2 000 грн <span class="text-emerald-600">(2 бали)</span></div>
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            Користувач здійснює переказ на суму <strong>2 000 грн</strong>. В <strong>інтернет-банкінгу</strong> за платіж за реквізитами комісія становить <strong>3 грн</strong>. У <strong>сервісі інтернет-платежів</strong> комісія становить <strong>2% від суми</strong>. Обчисліть комісію в сервісі інтернет-платежів та різницю в комісіях між сервісом інтернет-платежів і інтернет-банкінгом (у грн).
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Комісія в сервісі інтернет-платежів (грн):</label>
+                                <input type="number" step="0.01" id="z2_fee" oninput="updateProgress()" placeholder="Введіть число, напр.: 40"
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Різниця комісій (сервіс мінус банкінг, грн):</label>
+                                <input type="number" step="0.01" id="z2_diff" oninput="updateProgress()" placeholder="Введіть число, напр.: 37"
+                                    class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- БЛОК 3: 2 ЖИТТЄВІ СЦЕНАРІЇ ТА ВЛАСНИЙ ВИСНОВОК (4 бали) -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/90 space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-600">Блок 3 • Життєві сценарії та висновок</span>
+                            <h3 class="text-lg font-extrabold text-slate-900">Вибір інструменту та аналітичний висновок (4 бали)</h3>
+                        </div>
+                        <span class="px-3.5 py-1.5 bg-amber-50 text-amber-800 font-extrabold text-xs rounded-xl border border-amber-200">4 бали</span>
+                    </div>
+
+                    <!-- Ситуаційне завдання 1 -->
+                    <div class="space-y-2">
+                        <p class="text-sm font-bold text-slate-800">1. Сценарій «Регулярні підписки та швидка покупка в онлайн-магазині»: студент щодня купує обіди або оплачує цифрові сервіси на сайті й хоче робити це швидко зі смартфона та легко контролювати активні підписки. Що найкраще підійде? <span class="text-amber-600">(1 бал)</span></p>
+                        <div class="space-y-2 text-sm">
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="s1" value="a" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-amber-600">
+                                <span>Сервіс інтернет-платежів / платіжний гаманець (швидкий чекаут, оплата карткою, зручне керування підписками).</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="s1" value="b" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-amber-600">
+                                <span>Оформлення паперового доручення у відділенні банку перед кожною покупкою.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Ситуаційне завдання 2 -->
+                    <div class="space-y-2">
+                        <p class="text-sm font-bold text-slate-800">2. Сценарій «Оплата за реквізитами IBAN та контроль витрат»: необхідно сплатити за навчання чи оренду житла за повними банківськими реквізитами IBAN з мінімальною фіксованою комісією та перевіркою лімітів. Який інструмент доцільніше обрати? <span class="text-amber-600">(1 бал)</span></p>
+                        <div class="space-y-2 text-sm">
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="s2" value="a" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-amber-600">
+                                <span>Інтернет-банкінг (прямий платіж за IBAN, точні реквізити, фіксована комісія або 0 грн, контроль лімітів).</span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 cursor-pointer transition-all">
+                                <input type="radio" name="s2" value="b" onchange="updateProgress()" class="mt-0.5 w-4 h-4 text-amber-600">
+                                <span>Випадковий сайт без зазначення реквізитів отримувача.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Короткий власний висновок студента -->
+                    <div class="space-y-2 pt-1">
+                        <label for="studentSummaryInput" class="block text-sm font-bold text-slate-800">
+                            3. Короткий власний висновок (від 80 символів): коли вам вигідніше та зручніше користуватися інтернет-банкінгом, а коли — сервісами інтернет-платежів? <span class="text-amber-600">(2 бали)</span>
+                        </label>
+                        <textarea id="studentSummaryInput" rows="4" placeholder="Напишіть власний висновок своїми словами (вставка тексту вимкнена)..."
+                            class="w-full p-4 rounded-2xl border border-slate-300 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none text-sm leading-relaxed"></textarea>
+                        <div class="flex justify-between items-center text-xs text-slate-500">
+                            <span>Символів введено: <strong id="summaryChars" class="text-slate-800">0</strong> (рекомендовано від 80)</span>
+                            <span id="summaryBadge" class="hidden px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Висновок сформовано</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Кнопка завершення практичної роботи -->
+                <div class="bg-gradient-to-r from-teal-600 to-emerald-600 rounded-3xl p-6 sm:p-7 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                        <h4 class="text-lg font-extrabold">Завершення практичної роботи</h4>
+                        <p class="text-xs sm:text-sm text-teal-50 mt-0.5">Після натискання відкриється підсумкова картка з оцінкою для скриншоту.</p>
+                    </div>
+                    <button onclick="completePracticalWork()" class="w-full sm:w-auto px-7 py-4 bg-amber-300 hover:bg-amber-200 text-slate-900 font-extrabold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 shrink-0">
+                        <i class="ph-fill ph-check-circle text-xl"></i>
+                        <span>Завершити практичну роботу та отримати оцінку</span>
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- 3. ЕКРАН ПІДСУМКОВОЇ КАРТКИ ДЛЯ СКРИНШОТУ -->
+        <section id="resultScreen" class="hidden max-w-2xl w-full bg-white rounded-[2rem] shadow-xl border-2 border-teal-200/80 p-6 sm:p-8 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">Фінансова грамотність • 3 курс</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+                        Підсумок практичної роботи
+                    </h2>
+                    <p class="text-xs text-slate-500 font-medium mt-0.5">
+                        Тема: Порівняння платежів в інтернет-банкінгу та сервісах інтернет-платежів (Єдиний варіант)
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <i class="ph-fill ph-medal text-3xl"></i>
+                </div>
+            </div>
+
+            <!-- Дані студента та час проходження -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-xs sm:text-sm">
+                <div>
+                    <span class="text-slate-500 block text-xs">Студент:</span>
+                    <strong id="resName" class="text-slate-900 font-extrabold">—</strong>
+                </div>
+                <div>
+                    <span class="text-slate-500 block text-xs">Група:</span>
+                    <strong id="resGroup" class="text-slate-900 font-extrabold">—</strong>
+                </div>
+                <div>
+                    <span class="text-slate-500 block text-xs">Дата й час проходження:</span>
+                    <strong id="resDateTime" class="text-slate-800 font-bold">—</strong>
+                </div>
+                <div>
+                    <span class="text-slate-500 block text-xs">Змін вкладки / згортань вікна:</span>
+                    <strong id="resTabSwitches" class="text-amber-700 font-extrabold">0</strong>
+                </div>
+            </div>
+
+            <!-- Головна оцінка з 12 -->
+            <div class="bg-gradient-to-r from-teal-600 via-emerald-600 to-teal-700 rounded-3xl p-5 sm:p-6 text-white text-center shadow-md">
+                <div class="text-xs uppercase tracking-widest text-teal-100 font-bold">Набрана оцінка</div>
+                <div class="text-4xl sm:text-5xl font-black my-1">
+                    <span id="resTotalScore">0</span><span class="text-xl sm:text-2xl text-teal-100 font-bold"> / 12 балів</span>
+                </div>
+                <div id="resFriendlyNote" class="text-xs sm:text-sm font-semibold text-amber-200 mt-1">
+                    Молодець! Роботу завершено.
+                </div>
+            </div>
+
+            <!-- Деталізація по блоках -->
+            <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="p-3.5 rounded-2xl bg-teal-50/80 border border-teal-100">
+                    <div class="text-[11px] font-bold text-teal-700 uppercase">Блок 1: Тести</div>
+                    <div class="text-lg font-extrabold text-slate-900 mt-0.5"><span id="resB1">0</span> / 4 б.</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-100">
+                    <div class="text-[11px] font-bold text-emerald-700 uppercase">Блок 2: Задачі</div>
+                    <div class="text-lg font-extrabold text-slate-900 mt-0.5"><span id="resB2">0</span> / 4 б.</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-100">
+                    <div class="text-[11px] font-bold text-amber-800 uppercase">Блок 3: Сценарії</div>
+                    <div class="text-lg font-extrabold text-slate-900 mt-0.5"><span id="resB3">0</span> / 4 б.</div>
+                </div>
+            </div>
+
+            <!-- Підказка для зручного скриншоту -->
+            <div class="bg-sky-50 border border-sky-200/80 rounded-2xl p-3.5 text-xs text-sky-900 flex items-center gap-2.5">
+                <i class="ph-fill ph-camera text-xl text-sky-600 shrink-0"></i>
+                <span>
+                    <strong>Підказка:</strong> Зробіть скриншот цієї картки (на ПК: <code>Win+Shift+S</code> або <code>Cmd+Shift+4</code>, на смартфоні — кнопками живлення та гучності) і надішліть викладачу.
+                </span>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Стан роботи студента (єдиний фіксований варіант без вибору варіантів)
+        const state = {
+            started: false,
+            finished: false,
+            studentName: '',
+            studentGroup: '',
+            tabSwitches: 0,
+            secondsLeft: 40 * 60,
+            timerId: null
+        };
+
+        // Показ модального вікна
+        function openModal(title, message) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('customModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').classList.add('hidden');
+        }
+
+        // Реєстрація та старт практичної роботи
+        document.getElementById('startForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const nameVal = document.getElementById('studentFullName').value.trim();
+            const groupVal = document.getElementById('studentGroupName').value.trim();
+
+            if (!nameVal || !groupVal) {
+                openModal('Заповніть дані', 'Будь ласка, введіть ваше ПІБ та навчальну групу.');
+                return;
+            }
+
+            state.studentName = nameVal;
+            state.studentGroup = groupVal;
+            state.started = true;
+
+            document.getElementById('studentHeaderInfo').textContent = `${nameVal} • Група: ${groupVal}`;
+            document.getElementById('registrationScreen').classList.add('hidden');
+            document.getElementById('topBar').classList.remove('hidden');
+            document.getElementById('workspaceScreen').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            startCountdown();
+        });
+
+        // Таймер роботи
+        function startCountdown() {
+            state.timerId = setInterval(() => {
+                if (state.finished) {
+                    clearInterval(state.timerId);
+                    return;
+                }
+                state.secondsLeft--;
+                if (state.secondsLeft <= 0) {
+                    clearInterval(state.timerId);
+                    completePracticalWork();
+                    return;
+                }
+                const mins = Math.floor(state.secondsLeft / 60);
+                const secs = state.secondsLeft % 60;
+                document.getElementById('timerText').textContent =
+                    `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // Перемикання між теоретичною частиною та практичними завданнями
+        function switchSection(sec) {
+            const isTheory = sec === 'theory';
+            document.getElementById('sectionTheory').classList.toggle('hidden', !isTheory);
+            document.getElementById('sectionPractice').classList.toggle('hidden', isTheory);
+
+            const btnTheory = document.getElementById('btnTheory');
+            const btnPractice = document.getElementById('btnPractice');
+
+            if (isTheory) {
+                btnTheory.className = 'py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm';
+                btnPractice.className = 'py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all text-slate-600 hover:bg-slate-100';
+            } else {
+                btnPractice.className = 'py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm';
+                btnTheory.className = 'py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all text-slate-600 hover:bg-slate-100';
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Лічильник символів власного висновку
+        const summaryTextarea = document.getElementById('studentSummaryInput');
+        summaryTextarea.addEventListener('input', function () {
+            const len = this.value.trim().length;
+            document.getElementById('summaryChars').textContent = len;
+            document.getElementById('summaryBadge').classList.toggle('hidden', len < 80);
+            updateProgress();
+        });
+
+        // Оновлення прогрес-бару практичних завдань
+        function updateProgress() {
+            let filled = 0;
+            const total = 11; // 4 тести + 4 числові поля + 2 сценарії + 1 висновок
+
+            ['t1', 't2', 't3', 't4', 's1', 's2'].forEach(name => {
+                if (document.querySelector(`input[name="${name}"]:checked`)) filled++;
+            });
+
+            ['z1_fee', 'z1_best', 'z2_fee', 'z2_diff'].forEach(id => {
+                if (document.getElementById(id).value.trim() !== '') filled++;
+            });
+
+            if (summaryTextarea.value.trim().length >= 80) filled++;
+
+            const pct = Math.round((filled / total) * 100);
+            document.getElementById('progressText').textContent = `${pct}%`;
+            document.getElementById('progressBar').style.width = `${pct}%`;
+        }
+
+        // Блокування копіювання, вирізання, вставки та контекстного меню
+        document.addEventListener('contextmenu', function (e) {
+            if (state.started && !state.finished) {
+                e.preventDefault();
+                openModal('Контекстне меню вимкнено', 'Виконуйте практичну роботу самостійно без використання контекстного меню.');
+            }
+        });
+
+        ['copy', 'cut', 'paste'].forEach(evtName => {
+            document.addEventListener(evtName, function (e) {
+                if (state.started && !state.finished) {
+                    e.preventDefault();
+                    openModal('Дію заблоковано', 'Копіювання, вирізання та вставка тексту вимкнені, щоб ви закріпили знання самостійно.');
+                }
+            });
+        });
+
+        // Фіксація переходів на інші вкладки або згортань вікна
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden && state.started && !state.finished) {
+                state.tabSwitches++;
+                document.getElementById('tabSwitchesCount').textContent = state.tabSwitches;
+            }
+        });
+
+        // Підрахунок балів та вивід підсумкової картки (12 балів)
+        function completePracticalWork() {
+            if (state.finished) return;
+            state.finished = true;
+            clearInterval(state.timerId);
+
+            // Блок 1: 4 тести × 1 бал = 4 бали
+            let b1Score = 0;
+            const correctTests = { t1: 'a', t2: 'b', t3: 'a', t4: 'a' };
+            for (const q in correctTests) {
+                const chosen = document.querySelector(`input[name="${q}"]:checked`);
+                if (chosen && chosen.value === correctTests[q]) {
+                    b1Score += 1;
+                }
+            }
+
+            // Блок 2: 2 розрахункові задачі × 2 бали = 4 бали
+            // Задача 1: 6000 * 0.015 + 5 = 90 + 5 = 95 грн; вигідніший спосіб: 1 (інтернет-банкінг: 5 грн проти 95 грн)
+            let b2Score = 0;
+            const z1Fee = parseFloat(document.getElementById('z1_fee').value);
+            const z1Best = parseInt(document.getElementById('z1_best').value, 10);
+            if (!isNaN(z1Fee) && Math.abs(z1Fee - 95) < 0.05) b2Score += 1;
+            if (!isNaN(z1Best) && z1Best === 1) b2Score += 1;
+
+            // Задача 2: 2000 * 0.02 = 40 грн; різниця: 40 - 3 = 37 грн
+            const z2Fee = parseFloat(document.getElementById('z2_fee').value);
+            const z2Diff = parseFloat(document.getElementById('z2_diff').value);
+            if (!isNaN(z2Fee) && Math.abs(z2Fee - 40) < 0.05) b2Score += 1;
+            if (!isNaN(z2Diff) && Math.abs(z2Diff - 37) < 0.05) b2Score += 1;
+
+            // Блок 3: 2 сценарії (по 1 балу) + власний висновок (2 бали) = 4 бали
+            let b3Score = 0;
+            const s1Chosen = document.querySelector('input[name="s1"]:checked');
+            const s2Chosen = document.querySelector('input[name="s2"]:checked');
+            if (s1Chosen && s1Chosen.value === 'a') b3Score += 1;
+            if (s2Chosen && s2Chosen.value === 'a') b3Score += 1;
+
+            const summaryText = summaryTextarea.value.trim();
+            const lowerSummary = summaryText.toLowerCase();
+            const helpfulWords = ['банкінг', 'сервіс', 'коміс', 'iban', 'картк', 'підпис', 'оплат', 'переказ', 'зруч', 'вигід'];
+            const matchedWords = helpfulWords.filter(w => lowerSummary.includes(w)).length;
+
+            if (summaryText.length >= 80 && matchedWords >= 2) {
+                b3Score += 2;
+            } else if (summaryText.length >= 40 && matchedWords >= 1) {
+                b3Score += 1;
+            }
+
+            const totalScore = b1Score + b2Score + b3Score;
+
+            let friendlyNote = '';
+            if (totalScore >= 10) {
+                friendlyNote = 'Чудовий результат! Ви впевнено розбираєтеся в платежах, комісіях і виборі фінансових інструментів.';
+            } else if (totalScore >= 7) {
+                friendlyNote = 'Гарна робота! Основні відмінності між інтернет-банкінгом та сервісами платежів засвоєно.';
+            } else if (totalScore >= 4) {
+                friendlyNote = 'Непоганий старт! Перегляньте теоретичну частину та таблицю, щоб закріпити розрахунки й комісії.';
+            } else {
+                friendlyNote = 'Практичну роботу завершено. Радимо ще раз опрацювати теорію з фінансової грамотності та спробувати знову.';
+            }
+
+            const now = new Date();
+            const formattedDateTime = now.toLocaleString('uk-UA', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            document.getElementById('resName').textContent = state.studentName;
+            document.getElementById('resGroup').textContent = state.studentGroup;
+            document.getElementById('resDateTime').textContent = formattedDateTime;
+            document.getElementById('resTabSwitches').textContent = state.tabSwitches;
+
+            document.getElementById('resTotalScore').textContent = totalScore;
+            document.getElementById('resFriendlyNote').textContent = friendlyNote;
+            document.getElementById('resB1').textContent = b1Score;
+            document.getElementById('resB2').textContent = b2Score;
+            document.getElementById('resB3').textContent = b3Score;
+
+            closeModal();
+            document.getElementById('topBar').classList.add('hidden');
+            document.getElementById('workspaceScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (totalScore >= 9 && typeof confetti === 'function') {
+                confetti({ particleCount: 75, spread: 65, origin: { y: 0.6 } });
+            }
+        }
+    </script>
+</body>
+</html>
